@@ -725,7 +725,10 @@ final class App: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
         try? p.run()
         p.waitUntilExit()
         // Restarting ControlStrip drops every third-party tray item: add the ✨ button back once it is up again.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in self?.registerTray() }
+        // It can take a few seconds to come back, so register again a little later to be sure it is drawn.
+        for delay in [1.5, 5.0] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in self?.registerTray() }
+        }
     }
 
     // Сборщик пишет кэш атомарно (rename), поэтому следим за папкой, а не за файлом.
@@ -749,6 +752,8 @@ final class App: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
         item.view = tv
         trayItem = item
         registerTray()
+        // At login or right after an install ControlStrip may still be starting: register once more.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self] in self?.registerTray() }
     }
 
     func registerTray() {
